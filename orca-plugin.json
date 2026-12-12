@@ -1,0 +1,49 @@
+{
+  "manifestVersion": 2,
+  "id": "islah-prayer",
+  "name": "Islah Prayer Times",
+  "version": "0.1.0",
+  "description": "See the next prayer in Orca and get reminders using JAKIM timetables served by Islah.",
+  "homepage": "https://islah.my",
+  "repository": "https://github.com/ahmdirfnz/islah-orca-prayer",
+  "license": "MIT",
+  "engines": { "orca": ">=1.4.248" },
+  "execution": "trusted-worker",
+  "main": "worker.mjs",
+  "capabilities": [
+    { "kind": "settings:own" },
+    { "kind": "storage:own" },
+    { "kind": "notifications:show" }
+  ],
+  "contributes": {
+    "statusBarItems": [
+      {
+        "id": "next-prayer",
+        "text": "Prayer · Choose a city",
+        "tooltip": "Choose a city in Settings → Plugins → Islah Prayer Times."
+      }
+    ],
+    "settings": [
+      {
+        "key": "city",
+        "title": "City",
+        "type": "string",
+        "default": "none",
+        "enum": ["none", "WLY01", "PNG01", "JHR02", "SWK08", "SBH07"],
+        "enumLabels": ["Choose a city", "Kuala Lumpur", "George Town", "Johor Bahru", "Kuching", "Kota Kinabalu"]
+      },
+      {
+        "key": "reminderLead",
+        "title": "Remind me",
+        "description": "Desktop notifications are available while Orca is running.",
+        "type": "integer",
+        "default": -1,
+        "enum": [-1, 0, 5, 10, 15, 30],
+        "enumLabels": ["Off", "At prayer time", "5 minutes before", "10 minutes before", "15 minutes before", "30 minutes before"]
+      }
+    ],
+    "commands": [
+      { "id": "test-reminder", "title": "Islah: Send test reminder" }
+    ]
+  }
+}
