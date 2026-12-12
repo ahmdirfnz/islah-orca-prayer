@@ -1,10 +1,14 @@
 import { readFileSync } from 'node:fs';
+import { detectZone } from './location.mjs';
 import { choosePrayers, malaysiaDates, readTimetable } from './timetable.mjs';
 
 const api = 'https://islah.my/api/v1/prayer-times/MY';
 const { contributes: { settings: [citySetting, leadSetting] } } =
   JSON.parse(readFileSync(new URL('./orca-plugin.json', import.meta.url), 'utf8'));
-const cities = new Map(citySetting.enum.slice(1).map((zone, index) => [zone, citySetting.enumLabels[index + 1]]));
+const zones = new Map(citySetting.enum.slice(1).map((zone, index) => {
+  const label = citySetting.enumLabels[index + 1];
+  return [zone, label.slice((zone + ' · ').length)];
+}));
 
 let stop;
 
@@ -48,9 +52,9 @@ export default function activate(orca) {
   async function update(version) {
     const settings = await orca.settings.get();
     const zone = settings.city;
-    const city = cities.get(zone);
+    const city = zones.get(zone);
     if (!city) {
-      await show('Prayer · Choose a city', 'Choose a city in Settings → Plugins → Islah Prayer Times.');
+      await show('Prayer · Choose a zone', 'Open Islah Prayer Zone in the sidebar or choose a zone in Settings → Plugins.');
       return;
     }
 
@@ -108,6 +112,10 @@ export default function activate(orca) {
     revision++;
     void refresh();
   });
+  const zoneList = orca.panels.handle('prayer-zones', () =>
+    Array.from(zones, ([value, districts]) => ({ value, label: `${value} · ${districts}` }))
+  );
+  const detect = orca.panels.handle('detect-prayer-zone', (_, { signal }) => detectZone(signal, zones));
   const test = orca.commands.register('test-reminder', async () => {
     const { delivered } = await orca.host.call('notifications.show', {
       title: 'Islah test reminder',
@@ -119,6 +127,8 @@ export default function activate(orca) {
     active = false;
     clearTimeout(timer);
     changes.dispose();
+    zoneList.dispose();
+    detect.dispose();
     test.dispose();
   };
   void refresh();
